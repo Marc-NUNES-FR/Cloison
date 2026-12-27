@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Placeholder Android v1 (compilation croisée depuis Linux).
+# target_os = "android"
+# target_cpu = "arm64"
+# enable_extensions = false
