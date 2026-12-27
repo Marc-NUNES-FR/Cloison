@@ -36,7 +36,7 @@
 * **Élagage dès la compilation (Chromium pur uniquement) :**
 * **Télémétrie et expérimentation :** UMA/UKM, RLZ, Crashpad, rapports d’erreurs, *Field Trials / Variations*.
 * **Services Google et cloud :** OAuth/signin, Sync, GCM/FCM, traduction et correction orthographique distantes, pings Safe Browsing (remplacés par listes locales statiques ou proxy), promotions NTP, *doodles*.
-* **IA et publicité intégrées :** *Optimization Guide*, téléchargement de modèles embarqués, API publicitaires intégrées (*Privacy Sandbox*).
+* **IA et API publicitaires intégrées :** *Optimization Guide*, téléchargement de modèles embarqués, API publicitaires intégrées (*Privacy Sandbox*).
 * **WebRTC conservé compilé** (API web standard) et bridé par politique dans M1/M2 afin de ne pas casser les usages légitimes.
 * *(Les fonctions propres à Brave comme récompenses, portefeuille crypto, actualités, VPN intégré ou appels vidéo propriétaires n’existent pas dans Chromium brut et ne font pas partie de la liste de retrait.)*
 
@@ -237,7 +237,7 @@ cloison/
 ├── README.md
 ├── chromium_version.txt              # Tag stable exact Chromium Linux
 ├── docs/
-│   └── architecture-v1.2.md          # Le présent document gelé
+│   └── architecture.md               # Le présent document gelé
 ├── config/
 │   ├── common/
 │   │   ├── args.base.gn              # Drapeaux GN communs (sans variables dépendantes de l'OS)
@@ -265,7 +265,7 @@ cloison/
 │   ├── sync_and_check.sh             # Sparse checkout + SHA-256 .h avant patch + git apply séquentiel
 │   ├── apply_patches.sh              # patches/series PUIS substitute_domains.py (--skip-if-applied)
 │   ├── build_linux.sh                # Fusion args.gn + gn gen --fail-on-unused-args + autoninja
-│   └── substitute_domains.py         # (À écrire — étape M0 suivante)
+│   └── substitute_domains.py         # Substitution ciblée vers *.cloison.invalid
 ├── tests/
 │   └── netns/                        # M7 : scénarios ip netns + tcpdump
 └── .github/
