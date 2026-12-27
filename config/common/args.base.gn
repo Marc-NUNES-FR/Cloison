@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Drapeaux GN communs à toutes les plateformes.
+# Règles :
+# - Aucun import("//cloison/...") : // pointe vers src/ Chromium.
+# - Aucune condition sur is_android / is_win / is_linux ici (évalué avant BUILDCONFIG.gn).
+# - Les drapeaux variables par OS (ex. enable_extensions) vont dans config/<os>/args.gn.
+# - Valider chaque option sur le tag Chromium cible via `gn gen --fail-on-unused-args`.
+
+# --- Build & reproductibilité ---
+is_debug = false
+dcheck_always_on = false
+is_component_build = false
+symbol_level = 0
+blink_symbol_level = 0
+# À activer pour les releases publiques (lent en phase bring-up) :
+# is_official_build = true
+# use_thin_lto = true
+chrome_pgo_phase = 0
+
+# --- Neutralisation des clés et API Google ---
+google_api_key = ""
+google_default_client_id = ""
+google_default_client_secret = ""
+use_official_google_api_keys = false
+use_unofficial_version_number = false
+
+# --- Télémétrie, rapports et fonctions superflues ---
+enable_reporting = false
+enable_remoting = false
+enable_hangout_services_extension = false
+enable_reading_list = false
+disable_fieldtrial_testing_config = true
+
+# --- Sécurité réseau & Safe Browsing ---
+# 0 = désactivé (remplacé par des listes locales statiques M1/M7)
+safe_browsing_mode = 0
+enable_mdns = false
+
+# --- DRM propriétaire ---
+enable_widevine = false
+
+# --- Codecs médias libres par défaut ---
+proprietary_codecs = false
+ffmpeg_branding = "Chromium"
