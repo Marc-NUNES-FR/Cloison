@@ -1,0 +1,20 @@
+# Dossiers Chromium autorisés pour scripts/substitute_domains.py
+# Un chemin relatif à src/ par ligne. Préfixes supportés : include: et exclude:
+include:chrome/
+include:components/
+include:google_apis/
+include:net/
+include:services/
+
+# Exclusions anti-régression (tests, données de référence, sécurité statique, docs)
+exclude:(^|/)tests?(/|$)
+exclude:(^|/)testdata(/|$)
+exclude:(^|/)testing(/|$)
+exclude:_unittest\.
+exclude:_browsertest\.
+exclude:_perftest\.
+exclude:_fuzzer\.
+exclude:^net/http/transport_security_state_static
+exclude:^components/url_formatter/
+exclude:^components/omnibox/common/omnibox_features
+exclude:^chrome/browser/resources/
