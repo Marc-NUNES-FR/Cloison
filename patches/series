@@ -1,3 +1,2 @@
 # Un chemin relatif à patches/ par ligne, dans l'ordre strict d'application.
-# Exemple futur :
-# core/0001-core-block-invalid-tld.patch
+core/0001-core-block-invalid-tld.patch
