@@ -58,3 +58,8 @@ Desktop.ini
 .idea/
 *.swp
 *~
+
+# === Patchs & paquets d'extensions locaux ===
+*.rej
+*.orig
+*.crx
