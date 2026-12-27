@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<!-- saved from url=(0080)file:///home/marcnunes/T%C3%A9l%C3%A9chargements/page_nouvel_onglet_cloison.html -->
+<html lang="fr"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none';">
+    <meta name="referrer" content="no-referrer">
+    <title>Cloison - Nouvel onglet</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --text-color: #0f172a;
+            --input-bg: #ffffff;
+            --input-border: #cbd5e1;
+            --accent-color: #0284c7; 
+            --accent-glow: rgba(2, 132, 199, 0.3);
+            --error-bg: #fef2f2;
+            --error-text: #991b1b;
+            --error-border: #ef4444;
+            --success-bg: #f0fdf4;
+            --success-text: #166534;
+            --success-border: #22c55e;
+            --badge-bg: #e2e8f0;
+            --badge-text: #334155;
+            --modal-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #0a0a0a;
+                --text-color: #f4f4f5;
+                --input-bg: #171717;
+                --input-border: #27272a;
+                --accent-color: #06b6d4; 
+                --accent-glow: rgba(6, 182, 212, 0.4);
+                --error-bg: #450a0a;
+                --error-text: #fecaca;
+                --error-border: #dc2626;
+                --success-bg: #052e16;
+                --success-text: #bbf7d0;
+                --success-border: #16a34a;
+                --badge-bg: #27272a;
+                --badge-text: #a1a1aa;
+                --modal-bg: rgba(23, 23, 23, 0.9);
+            }
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background-color 0.4s ease, color 0.4s ease;
+            overflow: hidden; 
+        }
+
+        /* Canvas Background */
+        #bgCanvas {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1; opacity: 0.15; pointer-events: none;
+        }
+
+        .container {
+            width: 100%; max-width: 600px;
+            display: flex; flex-direction: column; gap: 2rem;
+            animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0; transform: translateY(20px);
+            position: relative;
+        }
+
+        .settings-btn {
+            position: absolute; right: 0; top: 0;
+            background: none; border: none; color: var(--text-color);
+            cursor: pointer; opacity: 0.5; transition: opacity 0.3s;
+        }
+        .settings-btn:hover { opacity: 1; }
+        .settings-btn svg { width: 24px; height: 24px; }
+
+        .logo-container { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+        .logo-svg { width: 64px; height: 64px; color: var(--text-color); }
+        .logo-svg path { transition: stroke 0.3s ease; }
+        .logo-svg:hover path.wind { stroke: var(--accent-color); transform: translateX(3px); }
+        h1.title { font-size: 2rem; font-weight: 300; letter-spacing: 0.1em; text-transform: uppercase; }
+
+        /* Search Bar */
+        .search-wrapper {
+            position: relative; display: flex; align-items: center;
+            background-color: var(--input-bg); border: 1px solid var(--input-border);
+            border-radius: 12px; padding: 0.4rem; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .search-wrapper:focus-within {
+            border-color: var(--accent-color); box-shadow: 0 0 20px var(--accent-glow);
+            transform: translateY(-2px);
+        }
+        .engine-badge {
+            display: none; align-items: center; justify-content: center;
+            background-color: var(--badge-bg); color: var(--badge-text);
+            padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.9rem;
+            font-weight: 600; margin-right: 0.5rem; user-select: none;
+        }
+        .search-input {
+            flex: 1; padding: 0.8rem 0.5rem; font-size: 1.1rem;
+            background: transparent; border: none; color: var(--text-color);
+            outline: none; width: 100%;
+        }
+
+        /* Toggle */
+        .options-container {
+            display: flex; align-items: center; justify-content: center;
+            gap: 0.8rem; font-size: 0.9rem; color: #71717a; opacity: 0.8;
+        }
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--input-border); transition: .3s; border-radius: 22px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent-color); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        /* Messages */
+        #messageBox {
+            opacity: 0; transform: translateX(-50%) translateY(10px);
+            padding: 1rem 1.5rem; border-radius: 8px; font-size: 0.95rem;
+            text-align: center; border-left: 4px solid transparent;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: absolute; bottom: -80px; left: 50%; width: 90%;
+            max-width: 500px; pointer-events: none;
+        }
+        #messageBox.visible { opacity: 1; transform: translateX(-50%) translateY(0); bottom: 40px; }
+        #messageBox.error { background-color: var(--error-bg); color: var(--error-text); border-left-color: var(--error-border); }
+        #messageBox.success { background-color: var(--success-bg); color: var(--success-text); border-left-color: var(--success-border); }
+
+        /* Modal Settings */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 10;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--modal-bg); padding: 2rem; border-radius: 12px;
+            width: 90%; max-width: 500px; border: 1px solid var(--input-border);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+        }
+        .modal h2 { margin-bottom: 1.5rem; font-size: 1.5rem; }
+        .modal-section { margin-bottom: 1.5rem; }
+        .modal-section label { display: block; margin-bottom: 0.5rem; font-weight: bold; font-size: 0.9rem; }
+        .form-control {
+            width: 100%; padding: 0.6rem; margin-bottom: 0.5rem;
+            background: var(--input-bg); border: 1px solid var(--input-border);
+            color: var(--text-color); border-radius: 6px;
+        }
+        .btn {
+            background: var(--badge-bg); color: var(--text-color);
+            border: 1px solid var(--input-border); padding: 0.5rem 1rem;
+            border-radius: 6px; cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+        }
+        .btn-primary { background: var(--accent-color); color: white; border: none; }
+        .btn:hover { opacity: 0.8; }
+        .shortcut-list { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+        .shortcut-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--input-bg); padding: 0.5rem; border-radius: 6px; border: 1px solid var(--input-border);
+            font-size: 0.85rem;
+        }
+        .close-modal { float: right; cursor: pointer; font-size: 1.5rem; line-height: 1; opacity: 0.7; }
+        
+        @keyframes slideUpFade { to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <canvas id="bgCanvas" width="1500" height="751"></canvas>
+
+    <div class="container">
+        <button class="settings-btn" id="openSettingsBtn" title="Paramètres">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </button>
+
+        <div class="logo-container">
+            <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path d="M50 10 L85 25 L85 55 C85 75 50 90 50 90 C50 90 15 75 15 55 L15 25 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path>
+                <path class="wind" d="M 25 45 Q 45 35 65 45" fill="none" stroke="var(--accent-color)" stroke-width="3" stroke-linecap="round" style="transition-delay: 0s;"></path>
+                <path class="wind" d="M 35 60 Q 55 50 75 60" fill="none" stroke="var(--accent-color)" stroke-width="3" stroke-linecap="round" style="transition-delay: 0.1s;"></path>
+            </svg>
+            <h1 class="title">Cloison</h1>
+        </div>
+        
+        <form id="searchForm">
+            <div class="search-wrapper">
+                <div id="engineBadge" class="engine-badge" style="display: flex;">Brave</div>
+                <input type="text" id="queryInput" class="search-input" placeholder="Recherche via Brave..." autofocus="" autocomplete="off" spellcheck="false">
+            </div>
+        </form>
+
+        <div class="options-container" id="aiToggleContainer" style="display: none;">
+            <label class="switch">
+                <input type="checkbox" id="disableAiToggle" checked="">
+                <span class="slider"></span>
+            </label>
+            <span>Désactiver l'IA Google (-AI)</span>
+        </div>
+    </div>
+
+    <div id="messageBox"></div>
+
+    <!-- Modal Settings -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <span class="close-modal" id="closeSettingsBtn">×</span>
+            <h2>Paramètres</h2>
+            
+            <div class="modal-section">
+                <label>Moteur par défaut</label>
+                <select id="defaultEngineSelect" class="form-control"><option value="ddg">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option><option value="br">Brave</option><option value="qw">Qwant</option><option value="strtpg">Startpage</option><option value="mojeek">Mojeek</option></select>
+            </div>
+
+            <div class="modal-section">
+                <label>Ajouter un raccourci @</label>
+                <input type="text" id="newShortTrigger" class="form-control" placeholder="Raccourci (ex: @yt)">
+                <input type="text" id="newShortName" class="form-control" placeholder="Nom (ex: YouTube)">
+                <input type="text" id="newShortUrl" class="form-control" placeholder="URL avec %s (ex: https://youtube.com/results?search_query=%s)">
+                <button class="btn btn-primary" id="addShortcutBtn">Ajouter</button>
+            </div>
+
+            <div class="modal-section">
+                <label>Vos raccourcis personnalisés</label>
+                <div class="shortcut-list" id="customShortcutsList"><div class="shortcut-item"><span><b>@br</b> - Brave</span><button class="btn">Supprimer</button></div><div class="shortcut-item"><span><b>@qw</b> - Qwant</span><button class="btn">Supprimer</button></div><div class="shortcut-item"><span><b>@strtpg</b> - Startpage</span><button class="btn">Supprimer</button></div><div class="shortcut-item"><span><b>@mojeek</b> - Mojeek</span><button class="btn">Supprimer</button></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Canvas Animation ---
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() { this.reset(); this.x = Math.random() * canvas.width; }
+            reset() { this.x = -10; this.y = Math.random() * canvas.height; this.size = Math.random() * 3 + 1; this.speed = Math.random() * 4 + 1; this.opacity = Math.random() * 0.5 + 0.1; }
+            update() { this.x += this.speed; if (this.x > canvas.width) this.reset(); }
+            draw() { ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text-color').trim(); ctx.globalAlpha = this.opacity; ctx.fillRect(this.x, this.y, this.size, this.size); }
+        }
+        for (let i = 0; i < Math.floor(window.innerWidth / 15); i++) particles.push(new Particle());
+        function animate() { ctx.clearRect(0, 0, canvas.width, canvas.height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animate); }
+        animate();
+
+        // --- Data Logic ---
+        const baseEngines = {
+            'ddg': { name: 'DuckDuckGo', url: 'https://html.duckduckgo.com/html/?q=%s' },
+            'google': { name: 'Google', url: 'https://www.google.com/search?q=%s' },
+            'bing': { name: 'Bing', url: 'https://www.bing.com/search?q=%s' }
+        };
+        const baseBangs = { '@ddg': 'ddg', '@google': 'google', '@bing': 'bing' };
+
+        let customEngines = JSON.parse(localStorage.getItem('cloison_custom_engines')) || {};
+        let defaultEngineKey = localStorage.getItem('cloison_default_engine') || 'ddg';
+        
+        let allEngines = { ...baseEngines, ...customEngines };
+        let allBangs = { ...baseBangs };
+        Object.keys(customEngines).forEach(key => { allBangs['@' + key] = key; });
+
+        let currentEngine = defaultEngineKey;
+
+        // --- UI Elements ---
+        const form = document.getElementById('searchForm');
+        const input = document.getElementById('queryInput');
+        const badge = document.getElementById('engineBadge');
+        const messageBox = document.getElementById('messageBox');
+        const aiToggleContainer = document.getElementById('aiToggleContainer');
+        const disableAiToggle = document.getElementById('disableAiToggle');
+        
+        function setEngine(engineKey, updatePlaceholder = true) {
+            currentEngine = engineKey;
+            const engine = allEngines[engineKey] || allEngines['ddg'];
+            badge.textContent = engine.name;
+            badge.style.display = 'flex';
+            if (updatePlaceholder) input.placeholder = `Recherche via ${engine.name}...`;
+            aiToggleContainer.style.display = (engineKey === 'google') ? 'flex' : 'none';
+        }
+        setEngine(defaultEngineKey);
+
+        input.addEventListener('input', () => {
+            const val = input.value;
+            const spaceIndex = val.indexOf(' ');
+            if (spaceIndex !== -1 && val.startsWith('@')) {
+                const bang = val.substring(0, spaceIndex).toLowerCase();
+                if (allBangs[bang]) {
+                    setEngine(allBangs[bang], false);
+                    input.value = val.substring(spaceIndex + 1);
+                }
+            }
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && input.value === '') {
+                setEngine(defaultEngineKey);
+                badge.style.display = (defaultEngineKey !== 'ddg' || Object.keys(allEngines).length > 3) ? 'flex' : 'none';
+                input.placeholder = "Recherche sécurisée ou URL...";
+            }
+        });
+
+        function showMessage(type, text) {
+            messageBox.className = 'visible ' + type;
+            messageBox.innerHTML = text;
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const rawInput = input.value.trim();
+            if (!rawInput) return;
+            messageBox.className = ''; 
+
+            let isSearch = !(!rawInput.includes(' ') && (/^(https?:\/\/)/i.test(rawInput) || /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(:\d+)?(\/.*)?$/.test(rawInput)));
+            let urlObj = null;
+
+            if (!isSearch) {
+                let urlStr = rawInput.startsWith('http') ? rawInput : 'https://' + rawInput;
+                try { urlObj = new URL(urlStr); } catch (err) { isSearch = true; }
+            }
+
+            if (isSearch) {
+                let finalQuery = rawInput;
+                if (currentEngine === 'google' && disableAiToggle.checked) finalQuery += ' -AI';
+                const searchUrl = allEngines[currentEngine].url.replace('%s', encodeURIComponent(finalQuery));
+                window.location.href = searchUrl;
+                return;
+            }
+
+            const protocol = urlObj.protocol.toLowerCase();
+            if (protocol !== 'http:' && protocol !== 'https:') { showMessage('error', 'Blocage strict : Protocole interdit.'); return; }
+
+            let shouldReject = false;
+            const paramsToDelete = [];
+            const rejectTokens = ["phpsessid", "jsessionid", "sessionid", "sid", "cookie"];
+            const stripTokens = ["utm_source", "utm_medium", "utm_campaign", "fbclid", "gclid", "_ga", "_gl", "srsltid"];
+
+            for (const key of urlObj.searchParams.keys()) {
+                if (rejectTokens.includes(key.toLowerCase())) { shouldReject = true; break; }
+                if (stripTokens.includes(key.toLowerCase())) paramsToDelete.push(key);
+            }
+
+            if (shouldReject) { showMessage('error', '🛑 Blocage strict : Jeton de session détecté dans l\'URL.'); return; }
+            if (paramsToDelete.length > 0) {
+                paramsToDelete.forEach(p => urlObj.searchParams.delete(p));
+                showMessage('success', `✨ URL nettoyée (${paramsToDelete.length} traqueur(s) retiré(s))`);
+                setTimeout(() => { window.location.href = urlObj.toString(); }, 800);
+                return;
+            }
+            window.location.href = urlObj.toString();
+        });
+
+        // --- Settings Modal Logic ---
+        const modal = document.getElementById('settingsModal');
+        const defaultEngineSelect = document.getElementById('defaultEngineSelect');
+        const customList = document.getElementById('customShortcutsList');
+
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+            renderSettings();
+            modal.classList.add('active');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('active'));
+        
+        function renderSettings() {
+            defaultEngineSelect.innerHTML = '';
+            for (let key in allEngines) {
+                const opt = document.createElement('option');
+                opt.value = key; opt.textContent = allEngines[key].name;
+                if (key === defaultEngineKey) opt.selected = true;
+                defaultEngineSelect.appendChild(opt);
+            }
+            
+            customList.innerHTML = '';
+            for (let key in customEngines) {
+                const div = document.createElement('div'); div.className = 'shortcut-item';
+                div.innerHTML = `<span><b>@${key}</b> - ${customEngines[key].name}</span>`;
+                const delBtn = document.createElement('button'); delBtn.className = 'btn'; delBtn.textContent = 'Supprimer';
+                delBtn.onclick = () => { delete customEngines[key]; saveSettings(); };
+                div.appendChild(delBtn);
+                customList.appendChild(div);
+            }
+        }
+
+        defaultEngineSelect.addEventListener('change', (e) => {
+            defaultEngineKey = e.target.value;
+            localStorage.setItem('cloison_default_engine', defaultEngineKey);
+            setEngine(defaultEngineKey);
+        });
+
+        document.getElementById('addShortcutBtn').addEventListener('click', () => {
+            let trigger = document.getElementById('newShortTrigger').value.trim().toLowerCase();
+            let name = document.getElementById('newShortName').value.trim();
+            let url = document.getElementById('newShortUrl').value.trim();
+            
+            if (trigger.startsWith('@')) trigger = trigger.substring(1);
+            if (!trigger || !name || !url.includes('%s')) return alert('Veuillez remplir tous les champs et inclure %s dans l\'URL.');
+            if (baseEngines[trigger]) return alert('Ce raccourci de base ne peut pas être écrasé.');
+
+            customEngines[trigger] = { name, url };
+            document.getElementById('newShortTrigger').value = '';
+            document.getElementById('newShortName').value = '';
+            document.getElementById('newShortUrl').value = '';
+            saveSettings();
+        });
+
+        function saveSettings() {
+            localStorage.setItem('cloison_custom_engines', JSON.stringify(customEngines));
+            allEngines = { ...baseEngines, ...customEngines };
+            allBangs = { ...baseBangs };
+            Object.keys(customEngines).forEach(key => { allBangs['@' + key] = key; });
+            renderSettings();
+        }
+    </script>
+
+</body></html>
