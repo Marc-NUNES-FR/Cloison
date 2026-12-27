@@ -1,0 +1,13 @@
+{
+  "global_strip": [
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+    "fbclid", "gclid", "msclkid", "dclid", "yclid", "ttclid",
+    "mc_eid", "mc_cid", "_ga", "_gl", "igshid", "srsltid"
+  ],
+  "site_strip": {
+    "youtube.com": ["si"]
+  },
+  "session_reject": [
+    "phpsessid", "jsessionid", "sessionid", "sid", "cookie"
+  ]
+}
