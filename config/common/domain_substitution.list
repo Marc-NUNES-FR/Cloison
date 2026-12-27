@@ -1,0 +1,23 @@
+# Format : <regex_hostname> => <hostname.cloison.invalid>
+# Ne remplacer QUE des endpoints réseau sortants (jamais un domaine nu type google.com).
+# Toujours auditer avec --dry-run --report /tmp/subst_report.txt avant application réelle.
+
+# --- Safe Browsing & télémétrie / variations ---
+(?<![A-Za-z0-9.-])safebrowsing\.googleapis\.com(?![A-Za-z0-9.-]) => safebrowsing.cloison.invalid
+(?<![A-Za-z0-9.-])safebrowsing-cache\.google\.com(?![A-Za-z0-9.-]) => safebrowsing-cache.cloison.invalid
+(?<![A-Za-z0-9.-])clientservices\.googleapis\.com(?![A-Za-z0-9.-]) => clientservices.cloison.invalid
+(?<![A-Za-z0-9.-])clients4\.google\.com(?![A-Za-z0-9.-]) => clients4.cloison.invalid
+(?<![A-Za-z0-9.-])crashlyticsreports-pa\.googleapis\.com(?![A-Za-z0-9.-]) => crashreports.cloison.invalid
+
+# --- Mises à jour composants / extensions / navigateur ---
+(?<![A-Za-z0-9.-])update\.googleapis\.com(?![A-Za-z0-9.-]) => update.cloison.invalid
+(?<![A-Za-z0-9.-])clients2\.google\.com(?![A-Za-z0-9.-]) => clients2.cloison.invalid
+(?<![A-Za-z0-9.-])clients2\.googleusercontent\.com(?![A-Za-z0-9.-]) => clients2-content.cloison.invalid
+(?<![A-Za-z0-9.-])chromewebstore\.googleapis\.com(?![A-Za-z0-9.-]) => chromewebstore.cloison.invalid
+(?<![A-Za-z0-9.-])edgedl\.me\.gvt1\.com(?![A-Za-z0-9.-]) => edgedl.cloison.invalid
+
+# --- IA / Optimization Guide / services cloud Google ---
+(?<![A-Za-z0-9.-])optimizationguide-pa\.googleapis\.com(?![A-Za-z0-9.-]) => optimizationguide.cloison.invalid
+(?<![A-Za-z0-9.-])content-autofill\.googleapis\.com(?![A-Za-z0-9.-]) => autofill.cloison.invalid
+(?<![A-Za-z0-9.-])mtalk\.google\.com(?![A-Za-z0-9.-]) => mtalk.cloison.invalid
+(?<![A-Za-z0-9.-])connectivitycheck\.gstatic\.com(?![A-Za-z0-9.-]) => connectivitycheck.cloison.invalid
