@@ -1,4 +1,4 @@
 # Chemins relatifs à la racine Chromium src/ des en-têtes .h dont le changement
 # d'API pourrait casser la compilation sans provoquer de conflit git apply.
-# Exemple futur (à ajouter lors du patch M0 HostResolver) :
-# net/dns/host_resolver_manager.h
+net/dns/host_resolver_manager.h
+net/dns/host_resolver.h
