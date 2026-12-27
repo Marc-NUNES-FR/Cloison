@@ -1,18 +1,60 @@
-# Build and Release Folders
-bin-debug/
-bin-release/
-[Oo]bj/
-[Bb]in/
+# === Sources Chromium & checkouts temporaires ===
+/src/
+/chromium-sparse/
+/depot_tools/
 
-# Other files and folders
-.settings/
-
-# Executables
-*.swf
-*.air
-*.ipa
+# === Sorties de compilation & artefacts binaires ===
+/out/
+/build/
+/dist/
+/.ccache/
+/.sccache/
+*.o
+*.a
+*.so
+*.exe
 *.apk
+*.aab
+*.AppImage
+*.deb
+*.rpm
+*.tar.gz
+*.tar.xz
+*.zip
 
-# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
-# should NOT be excluded as they contain compiler settings and other important
-# information for Eclipse / Flash Builder.
+# === Logs, captures réseau M7 & audits temporaires ===
+*.log
+*.tmp
+*.err
+gn_audit.txt
+*.pcap
+*.pcapng
+
+# === Clés privées & secrets (ne jamais committer) ===
+*.pem
+*.key
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.secret
+.env
+.env.*
+!.env.example
+# Autoriser les clés publiques de vérification (updater / index M4)
+!*.pub
+
+# === Python (substitute_domains.py et scripts annexes) ===
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# === Système & éditeurs ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
