@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Surcharges spécifiques Linux x86_64 (concaténé après config/common/args.base.gn).
+
+target_os = "linux"
+target_cpu = "x64"
+
+# Toolchain reproductible Chromium
+is_clang = true
+use_lld = true
+use_sysroot = true
+
+# Extensions actives sur PC (encadrées par M4)
+enable_extensions = true
+
+# Intégration bureau standard
+use_cups = true
+use_dbus = true
+# Conserver gio pour os_crypt (trousseau OS sur les profils persistants)
+use_gio = true
