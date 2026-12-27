@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Placeholder Windows v1 (à compléter après validation du build Linux x86_64).
+# target_os = "win"
+# target_cpu = "x64"
+# enable_extensions = true
