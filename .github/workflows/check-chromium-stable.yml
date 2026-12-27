@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Vérifier nouvelle stable Chromium
+
+on:
+  schedule:
+    # Tous les jours à 06:17 UTC (hors heure pile)
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: "Tag Chromium précis à tester (vide = dernière stable Linux)."
+        required: false
+        type: string
+      dry_run:
+        description: "Tester sans pousser de branche ni ouvrir de PR"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: check-chromium-stable
+  cancel-in-progress: false
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Récupérer le dépôt cloison
+        # En production, épingler actions/checkout sur son SHA de commit exact
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Déterminer la version cible Chromium
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.target_tag }}
+        run: |
+          set -euo pipefail
+          CURRENT_TAG="$(tr -d '[:space:]' < chromium_version.txt)"
+
+          if [ -n "$INPUT_TAG" ]; then
+            TARGET_TAG="$INPUT_TAG"
+          else
+            TARGET_TAG="$(curl -fsSL \
+              'https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Linux&num=1' \
+              | jq -r '.[0].version // empty')"
+          fi
+
+          if ! [[ "$TARGET_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version Chromium invalide reçue : '$TARGET_TAG'" >&2
+            exit 1
+          fi
+
+          echo "current=$CURRENT_TAG" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET_TAG" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$INPUT_TAG" ] && [ "$TARGET_TAG" = "$CURRENT_TAG" ]; then
+            echo "Déjà sur la dernière stable ($CURRENT_TAG)."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BRANCH="bump/chromium-${TARGET_TAG}"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "La branche $BRANCH existe déjà ; PR en cours non écrasée."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Tester les patchs et empreintes .h (sparse checkout)
+        id: check
+        if: steps.version.outputs.should_run == 'true'
+        env:
+          TARGET_TAG: ${{ steps.version.outputs.target }}
+          HEADER_HASH_OUT: /tmp/watched_headers.sha256
+        run: |
+          set -uo pipefail
+          chmod +x scripts/sync_and_check.sh
+          scripts/sync_and_check.sh "$TARGET_TAG" > /tmp/check_report.log 2>&1
+          RC=$?
+          cat /tmp/check_report.log
+
+          PATCH_CONFLICT=0
+          if grep -q '^\[CONFLIT\]' /tmp/check_report.log || [ "$RC" -ne 0 ]; then
+            PATCH_CONFLICT=1
+          fi
+
+          HEADER_DRIFT=0
+          HEADER_DIFF=""
+          if [ -s /tmp/watched_headers.sha256 ]; then
+            if [ -f config/common/watched_headers.sha256 ]; then
+              if ! diff -u config/common/watched_headers.sha256 /tmp/watched_headers.sha256 > /tmp/header.diff; then
+                HEADER_DRIFT=1
+                HEADER_DIFF="$(cat /tmp/header.diff)"
+              fi
+            else
+              echo "Baseline config/common/watched_headers.sha256 absente (première initialisation)."
+            fi
+          fi
+
+          if grep -q '^\[ABSENT\]' /tmp/check_report.log; then
+            HEADER_DRIFT=1
+          fi
+
+          echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+          echo "patch_conflict=$PATCH_CONFLICT" >> "$GITHUB_OUTPUT"
+          echo "header_drift=$HEADER_DRIFT" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$HEADER_DIFF" ]; then
+            echo "--- Diff empreintes .h ---"
+            cat /tmp/header.diff
+          fi
+
+      - name: Ouvrir la Pull Request de mise à jour
+        if: steps.version.outputs.should_run == 'true' && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ steps.version.outputs.current }}
+          TARGET_TAG: ${{ steps.version.outputs.target }}
+          BRANCH: ${{ steps.version.outputs.branch }}
+          PATCH_CONFLICT: ${{ steps.check.outputs.patch_conflict }}
+          HEADER_DRIFT: ${{ steps.check.outputs.header_drift }}
+        run: |
+          set -euo pipefail
+          git config user.name "cloison-bot"
+          git config user.email "noreply@cloison.invalid"
+
+          git checkout -b "$BRANCH"
+          printf '%s\n' "$TARGET_TAG" > chromium_version.txt
+          git add chromium_version.txt
+
+          if [ -s /tmp/watched_headers.sha256 ]; then
+            cp /tmp/watched_headers.sha256 config/common/watched_headers.sha256
+            git add config/common/watched_headers.sha256
+          fi
+
+          if git diff --cached --quiet; then
+            echo "Aucun changement de fichier à committer."
+            exit 0
+          fi
+
+          git commit -m "chore(m0): bump Chromium ${CURRENT_TAG} -> ${TARGET_TAG}"
+          git push -u origin "$BRANCH"
+
+          {
+            echo "Mise à jour stable Chromium détectée : \`${CURRENT_TAG}\` -> \`${TARGET_TAG}\`."
+            echo ""
+            echo "| Vérification | État |"
+            echo "| :--- | :--- |"
+            if [ "$PATCH_CONFLICT" = "1" ]; then
+              echo "| Application séquentielle des patchs | Conflit détecté |"
+            else
+              echo "| Application séquentielle des patchs | OK |"
+            fi
+            if [ "$HEADER_DRIFT" = "1" ]; then
+              echo "| En-têtes \`.h\` surveillés | Changement / absence détecté (build requis) |"
+            else
+              echo "| En-têtes \`.h\` surveillés | Stables (ou baseline initialisée) |"
+            fi
+            echo ""
+            echo "### Rapport \`sync_and_check.sh\`"
+            echo '```text'
+            head -c 45000 /tmp/check_report.log
+            echo '```'
+            if [ -s /tmp/header.diff ]; then
+              echo ""
+              echo "### Diff \`watched_headers.sha256\`"
+              echo '```diff'
+              head -c 10000 /tmp/header.diff
+              echo '```'
+            fi
+            echo ""
+            echo "> **Rappel M7 :** ne pas fusionner avant le build complet et la suite E2E anti-fuites sur le runner dédié."
+          } > /tmp/pr_body.md
+
+          EXISTING_LABELS="$(gh label list --limit 100 --json name --jq '.[].name' || true)"
+          CANDIDATES=("chromium-bump")
+          if [ "$PATCH_CONFLICT" = "1" ]; then
+            CANDIDATES+=("patch-conflict")
+          fi
+          if [ "$HEADER_DRIFT" = "1" ]; then
+            CANDIDATES+=("header-drift")
+          fi
+
+          LABEL_ARGS=()
+          for candidate in "${CANDIDATES[@]}"; do
+            if printf '%s\n' "$EXISTING_LABELS" | grep -Fxq "$candidate"; then
+              LABEL_ARGS+=(--label "$candidate")
+            fi
+          done
+
+          gh pr create \
+            --title "Bump Chromium ${CURRENT_TAG} -> ${TARGET_TAG}" \
+            --body-file /tmp/pr_body.md \
+            --head "$BRANCH" \
+            "${LABEL_ARGS[@]}"
